@@ -99,8 +99,13 @@ def load_models_gpu(model_path=None, device="cuda"):
     model_ckpt = f"{model_path}/model.pt"
     model_config = f"{model_path}/config.json"
 
-    transcriber = pipeline("automatic-speech-recognition", model="openai/whisper-base", device=device)
-    tokenizer = EmiliaTokenizer(token_file=token_file)
+    transcriber = pipeline(
+        "automatic-speech-recognition",
+        model="openai/whisper-base",
+        device=device,
+        generate_kwargs={"language": "es", "task": "transcribe"},
+    )
+    tokenizer = EmiliaTokenizer(token_file=token_file, lang="es")
     tokenizer_config = {"vocab_size": tokenizer.vocab_size, "pad_id": tokenizer.pad_id}
 
     with open(model_config, "r") as f:
@@ -135,9 +140,14 @@ def load_models_cpu(model_path = None, num_thread=2):
     fm_decoder_path = f"{model_path}/fm_decoder.onnx"
     model_config  = f"{model_path}/config.json"
 
-    transcriber = pipeline("automatic-speech-recognition", model="openai/whisper-tiny", device='cpu')
+    transcriber = pipeline(
+        "automatic-speech-recognition",
+        model="openai/whisper-tiny",
+        device="cpu",
+        generate_kwargs={"language": "es", "task": "transcribe"},
+    )
 
-    tokenizer = EmiliaTokenizer(token_file=token_file)
+    tokenizer = EmiliaTokenizer(token_file=token_file, lang="es")
     tokenizer_config = {"vocab_size": tokenizer.vocab_size, "pad_id": tokenizer.pad_id}
 
     with open(model_config, "r") as f:

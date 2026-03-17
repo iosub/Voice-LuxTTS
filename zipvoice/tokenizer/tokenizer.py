@@ -199,16 +199,20 @@ class EspeakTokenizer(Tokenizer):
 
 
 class EmiliaTokenizer(Tokenizer):
-    def __init__(self, token_file: Optional[str] = None, token_type="phone"):
+    def __init__(self, token_file: Optional[str] = None, token_type="phone", lang: str = "en-us"):
         """
         Args:
           tokens: the file that contains information that maps tokens to ids,
             which is a text file with '{token}\t{token_id}' per line.
+          lang: espeak-ng language code used for phonemization of non-Chinese text
+            (e.g. 'en-us', 'es', 'fr', 'de').  See:
+            https://github.com/rhasspy/espeak-ng/blob/master/docs/languages.md
         """
         assert (
             token_type == "phone"
         ), f"Only support phone tokenizer for Emilia, but get {token_type}."
 
+        self.lang = lang
         self.english_normalizer = EnglishTextNormalizer()
         self.chinese_normalizer = ChineseTextNormalizer()
 
@@ -320,12 +324,13 @@ class EmiliaTokenizer(Tokenizer):
 
     def tokenize_EN(self, text: str) -> List[str]:
         try:
-            text = self.english_normalizer.normalize(text)
-            tokens = phonemize_espeak(text, "en-us")
+            if self.lang == "en-us":
+                text = self.english_normalizer.normalize(text)
+            tokens = phonemize_espeak(text, self.lang)
             tokens = reduce(lambda x, y: x + y, tokens)
             return tokens
         except Exception as ex:
-            logging.warning(f"Tokenization of English texts failed: {ex}")
+            logging.warning(f"Tokenization of {self.lang} texts failed: {ex}")
             return []
 
     def tokenize_pinyin(self, text: str) -> List[str]:
@@ -479,12 +484,15 @@ class EmiliaTokenizer(Tokenizer):
             return False
 
     def is_alphabet(self, char: str) -> bool:
+        # ASCII a-z / A-Z
         if (char >= "\u0041" and char <= "\u005a") or (
             char >= "\u0061" and char <= "\u007a"
         ):
             return True
-        else:
-            return False
+        # Latin Extended (accented chars: á é í ó ú ñ ü ä ö etc.)
+        if "\u00c0" <= char <= "\u024f":
+            return True
+        return False
 
     def is_pinyin(self, part: str) -> bool:
         if part.startswith("<") and part.endswith(">"):
